@@ -13,7 +13,7 @@ async function readBounded(path) {
       size += bytesRead;
     }
     if (size === buffer.length) throw new Error('size-limit');
-    return buffer.subarray(0, size).toString('utf8');
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size));
   } finally { await handle.close(); }
 }
 const args = process.argv.slice(2);
@@ -27,7 +27,7 @@ if (args.length !== 2) {
     process.exitCode = !report.valid ? 2 : report.ready ? 0 : 1;
   } catch {
     // Do not echo input, paths or runtime exception details into build logs.
-    console.error('Cannot audit inputs. Check readability and the 100,000-character / 1,000-key limits.');
+    console.error('Cannot audit inputs. Check readability, UTF-8 encoding, and the 100,000-character / 1,000-key limits.');
     process.exitCode = 2;
   }
 }

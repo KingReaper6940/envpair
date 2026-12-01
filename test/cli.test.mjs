@@ -39,3 +39,27 @@ test('CLI rejects missing arguments with usage', () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /Usage:/);
 });
+
+test('CLI rejects malformed UTF-8 in either file without leaking input', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'envpair-encoding-'));
+  try {
+    const reference = join(dir, 'reference.txt');
+    const target = join(dir, 'target.txt');
+    const malformed = [Buffer.from([0xff]), Buffer.from([0xc3]), Buffer.from([0xc0, 0xaf])];
+    for (const path of [reference, target]) {
+      for (const bytes of malformed) {
+        await writeFile(reference, 'A=');
+        await writeFile(target, 'A=valid');
+        await writeFile(path, Buffer.concat([Buffer.from('A=sentinel-secret'), bytes]));
+        const result = run([reference, target]);
+        assert.equal(result.status, 2);
+        assert.equal(result.stdout, '');
+        assert.equal(result.stderr.includes('sentinel-secret'), false);
+        assert.equal(result.stderr.includes(dir), false);
+      }
+    }
+    await writeFile(reference, '\ufeffA=');
+    await writeFile(target, 'A=caf\u00e9-\ud83d\ude80-\ufffd');
+    assert.equal(run([reference, target]).status, 0);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

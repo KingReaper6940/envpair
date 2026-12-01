@@ -47,7 +47,9 @@ The first example intentionally exits with code 1 and reports 1 missing, 1 empty
 | --- | --- |
 | `0` | All required keys have non-empty assignments; extras are informational |
 | `1` | Valid input, but required keys are missing or empty |
-| `2` | Invalid/ambiguous input, unreadable file, input limit, or incorrect arguments |
+| `2` | Invalid/ambiguous input, invalid UTF-8, unreadable file, input limit, or incorrect arguments |
+
+CLI files must be valid UTF-8 (a leading BOM is accepted). Invalid byte sequences are rejected rather than silently replaced.
 
 Diagnostics use key names and line numbers. Raw values and input paths are not printed in error messages. Reports still disclose key names: review them before sharing or storing as CI artifacts.
 
@@ -85,7 +87,7 @@ npm test
 npm run build
 ```
 
-The 17 Node tests cover parsing, quote boundaries, duplicates, limits, case/prototype-name keys, comparison states, value omission in exports, unresolved worksheets, and CLI exit/error behavior. GitHub Actions runs tests and builds on Node 20/22 on Windows/Linux. The build checks browser-module syntax and emits a small static site to `dist/`.
+The Node tests cover parsing, quote boundaries, duplicates, limits, case/prototype-name keys, comparison states, value omission in exports, unresolved worksheets, and CLI exit/error behavior, including malformed UTF-8 rejection. GitHub Actions runs tests and builds on Node 20/22 on Windows/Linux. The build checks browser-module syntax and emits a small static site to `dist/`.
 
 Browser checks exercised the example, attention filter, JSON/unresolved previews, duplicate rejection, stale export clearing, and a fully assigned configuration. Layout was checked at 1280px and 390px, with no page-level horizontal overflow. Native file chooser, clipboard permission flows, and downloaded-file handling have not been independently verified end-to-end.
 
